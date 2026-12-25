@@ -1,16 +1,52 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, AudioWaveform, Check, Clapperboard, KeyRound, LockKeyhole, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, AudioWaveform, Clapperboard, KeyRound, LockKeyhole, ShieldCheck, Sparkles, Zap } from "lucide-react";
+
+function getDeviceId() {
+  const storageKey = "zyntro_device_id";
+  let id = localStorage.getItem(storageKey);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(storageKey, id);
+  }
+  return id;
+}
 
 export default function Home() {
+  const router = useRouter();
   const [license, setLicense] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [showKey, setShowKey] = useState(false);
   const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  function activate(event: React.FormEvent<HTMLFormElement>) {
+  async function activate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice(license.trim() ? "UI aktivasi siap. Validasi lisensi backend belum dipasang." : "Masukkan license key terlebih dahulu.");
+    setNotice("");
+    if (!license.trim()) {
+      setNotice("Masukkan license key terlebih dahulu.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const response = await fetch("/api/license/activate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ licenseKey: license.trim(), deviceId: getDeviceId() })
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setNotice(data.error || "Aktivasi gagal. Coba lagi.");
+        return;
+      }
+      router.push(data.redirectTo || "/dashboard");
+    } catch {
+      setNotice("Tidak dapat terhubung ke server. Periksa koneksi internet.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -72,17 +108,17 @@ export default function Home() {
                   id="license"
                   value={license}
                   onChange={(e) => { setLicense(e.target.value); setNotice(""); }}
-                  type={showPassword ? "text" : "password"}
+                  type={showKey ? "text" : "password"}
                   placeholder="XXXX-XXXX-XXXX-XXXX"
                   autoComplete="off"
                   className="min-w-0 flex-1 bg-transparent text-sm tracking-wider text-white outline-none placeholder:text-white/20"
                 />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} className="text-[11px] text-white/35 transition hover:text-white/75">
-                  {showPassword ? "HIDE" : "SHOW"}
+                <button type="button" onClick={() => setShowKey(!showKey)} className="text-[11px] text-white/35 transition hover:text-white/75">
+                  {showKey ? "HIDE" : "SHOW"}
                 </button>
               </div>
-              <button className="primary-button mt-5 w-full" type="submit">
-                <span>Continue to workspace</span><ArrowRight size={17} />
+              <button className="primary-button mt-5 w-full disabled:cursor-wait disabled:opacity-60" type="submit" disabled={busy}>
+                <span>{busy ? "Checking license..." : "Continue to workspace"}</span><ArrowRight size={17} />
               </button>
               {notice && <p role="status" className="mt-3 rounded-xl border border-violet-300/15 bg-violet-400/[0.07] px-3 py-2 text-xs text-violet-100/80">{notice}</p>}
             </form>
@@ -92,9 +128,9 @@ export default function Home() {
             </div>
             <div className="flex items-start gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
               <ShieldCheck size={17} className="mt-0.5 shrink-0 text-emerald-300/70" />
-              <p className="text-xs leading-5 text-white/40">Your license is managed securely. Never share your key with anyone.</p>
+              <p className="text-xs leading-5 text-white/40">Your license is checked securely on our server. Never share your key with anyone.</p>
             </div>
-            <p className="mt-6 text-center text-xs text-white/35">Don’t have a key? <a href="mailto:admin@zyntroclip.com" className="text-violet-200 transition hover:text-white">Contact the owner</a></p>
+            <p className="mt-6 text-center text-xs text-white/35">Don’t have a key? <span className="text-violet-200">Contact the owner</span></p>
           </div>
           <p className="mt-5 text-center text-[10px] tracking-wider text-white/20">ZYNTRO CLIP · PRIVATE CREATOR ACCESS</p>
         </div>
