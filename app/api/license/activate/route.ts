@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { createLicenseSession, hashLicenseKey, COOKIE_NAME } from "@/lib/license";
+import { hashLicenseKey } from "@/lib/license";
+import { createLicenseSession, COOKIE_NAME } from "@/lib/session";
 
 export const runtime = "nodejs";
 
