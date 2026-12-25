@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyLicenseSession, COOKIE_NAME } from "@/lib/license";
+import { verifyLicenseSession, COOKIE_NAME } from "@/lib/session";
 
 export async function middleware(request: NextRequest) {
   const token = request.cookies.get(COOKIE_NAME)?.value;
